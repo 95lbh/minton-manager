@@ -247,6 +247,7 @@ RLS는 운영 데이터와 동일 패턴(`is_club_member`).
 - `0030_service_delete_club.sql` — 서비스 관리자의 클럽 삭제·되돌리기(`service_delete_club`·`service_restore_club`). soft delete이고, 최근 5분 안에 이용 중인 클럽은 거부하며, 남아 있던 진행 중 게임은 종료 처리한다.
 - `0031_service_ghost_clubs.sql` — 유령 클럽 일괄 삭제(`service_ghost_clubs`·`service_delete_ghost_clubs`·`service_restore_clubs`). 만든 지 7일이 지났고 회원·게임·출석·대회가 없으며 최근 7일 접속도 없는 클럽만 대상이고, 삭제할 때 다시 검사한다. 앱 배포보다 먼저 실행한다.
 - `0032_service_club_view.sql` — 서비스 관리자의 클럽 게임판·출석부 보기(`service_club_view`, 읽기 전용). 회원 이름·성별·등급만 돌려주고 전화번호·출생년도·QR 토큰은 제외한다.
+- `0033_auto_finish_games.sql` — 시작한 지 1시간이 지난 `ongoing` 게임을 5분마다 `finished`로 자동 종료(pg_cron `auto-finish-games`). `ended_at`은 시작 + 1시간. 함수 `auto_finish_games`는 예약 실행 전용.
 
 ## 9. 마이그레이션 순서
 1. enum + `set_updated_at`

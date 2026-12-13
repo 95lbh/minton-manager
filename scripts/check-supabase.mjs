@@ -236,6 +236,12 @@ warn(
   ? pass("0032 service_club_view RPC")
   : fail("0032 service_club_view RPC 없음 — 0032_service_club_view.sql");
 
+// 0033: 1시간 지난 게임 자동 종료 — 예약 실행이라 anon 확인 불가 → 수동 안내
+warn(
+  "0033 게임 자동 종료는 자동 확인 불가 — SQL Editor에서 확인: " +
+    "select jobname from cron.job where jobname = 'auto-finish-games';  (1행이면 적용됨)",
+);
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

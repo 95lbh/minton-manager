@@ -274,7 +274,7 @@ export default async function AdminClubPage({
         </div>
       )}
       <p className="mt-2 text-xs text-muted-foreground">
-        종료를 누르지 않은 게임은 다음 운영일에 자동 종료되어 시간이 길게 나올 수 있습니다.
+        시작한 지 1시간이 지난 게임은 종료를 누르지 않은 것으로 보고 60분으로 자동 종료됩니다.
       </p>
     </main>
   );

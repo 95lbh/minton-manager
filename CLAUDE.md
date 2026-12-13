@@ -67,6 +67,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 main push·PR마다 
 - **게임 참가자의 단위는 회원이 아니라 `attendance_records.id`**다(게스트 포함). 게임·배정 코드의 player id는 모두 이 값이다.
 - **Soft delete**: 클럽·회원·코트·대회는 `deleted_at`을 쓰고, 조회 시 `.is("deleted_at", null)`을 빠뜨리지 않는다. 출석 레코드·대진 재생성·통계 초기화는 예외로 실제 삭제한다(세션 삭제는 게임까지 cascade).
 - **정합성은 DB가 보장**: 게임 시작/교체는 RPC 트랜잭션(`start_game`, `replace_game_players`), 중복 배정은 `uq_active_player` 인덱스, 타 클럽 회원 참조는 트리거(0021)가 막는다. 여러 테이블을 함께 바꿔야 하면 RPC를 우선 고려한다.
+- **시작한 지 1시간이 지난 게임은 자동 종료된다**(0033, pg_cron 5분 주기). 종료 시각은 시작 + 1시간으로 남는다.
 - **운영일은 KST 오전 6시에 바뀐다.** "오늘"은 `new Date()`가 아니라 [operatingDate()](src/lib/date.ts)로 구한다. 화면 표기·기간 계산도 같은 파일의 함수를 쓴다(서버는 UTC라 `toLocaleDateString`을 시간대 없이 쓰면 오전에 하루 밀린다).
 
 ### 데이터 흐름 (확립된 패턴 — 따를 것)
