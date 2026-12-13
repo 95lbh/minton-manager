@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -11,11 +13,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DeleteClubDialog } from "@/features/admin/delete-club-dialog";
 import { formatKstDateTime } from "@/lib/date";
 import type { ServiceClub } from "@/server/queries/service-admin";
 
 export function ClubTable({ clubs }: { clubs: ServiceClub[] }) {
   const [query, setQuery] = useState("");
+  const [target, setTarget] = useState<ServiceClub | null>(null);
   const q = query.trim().toLowerCase();
   const rows = q ? clubs.filter((c) => c.name.toLowerCase().includes(q)) : clubs;
 
@@ -40,12 +44,15 @@ export function ClubTable({ clubs }: { clubs: ServiceClub[] }) {
               <TableHead className="text-right">누적 게임</TableHead>
               <TableHead className="text-right">마지막 활동</TableHead>
               <TableHead className="text-right">가입</TableHead>
+              <TableHead>
+                <span className="sr-only">삭제</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
                   {q ? "검색 결과가 없습니다." : "아직 클럽이 없습니다."}
                 </TableCell>
               </TableRow>
@@ -76,11 +83,27 @@ export function ClubTable({ clubs }: { clubs: ServiceClub[] }) {
                 <TableCell className="text-right text-muted-foreground tabular-nums">
                   {formatKstDateTime(c.created_at).slice(0, 10)}
                 </TableCell>
+                <TableCell className="text-right">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={c.online_users > 0}
+                    title={c.online_users > 0 ? "이용 중인 클럽은 삭제할 수 없습니다" : undefined}
+                    aria-label={`${c.name} 삭제`}
+                    onClick={() => setTarget(c)}
+                    className="text-muted-foreground hover:text-destructive"
+                  >
+                    <Trash2 />
+                  </Button>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+      {target && (
+        <DeleteClubDialog key={target.id} club={target} onClose={() => setTarget(null)} />
+      )}
     </>
   );
 }

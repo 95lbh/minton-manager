@@ -221,6 +221,11 @@ warn(
     "select image_url from public.promos limit 1;  (오류가 없으면 적용됨)",
 );
 
+// 0030: 서비스 관리자의 클럽 삭제
+(await rpcExists("service_delete_club", { _club_id: NIL }))
+  ? pass("0030 service_delete_club RPC")
+  : fail("0030 service_delete_club RPC 없음 — 0030_service_delete_club.sql");
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

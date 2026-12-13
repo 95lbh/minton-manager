@@ -60,7 +60,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 main push·PR마다 
 - **인증 모델**: 로그인하는 사용자는 **운영자뿐**이다(Google/Kakao OAuth). **회원(`club_members`)은 로그인하지 않는** 데이터일 뿐이다 — auth와 혼동하지 말 것.
 - **비회원 운영**: Supabase 익명 로그인 → `is_temporary` 클럽 생성(7일 무활동 시 cron이 soft delete) → `linkIdentity`로 정식 계정 전환 시 데이터 유지.
 - **권한 2단계**: 소유자(`clubs.owner_id`)와 공동 관리자(`club_admins`, `join_code`로 합류). 클럽 삭제·소유권 이임·관리자 내보내기·일괄 초기화 등 **되돌릴 수 없는 작업은 소유자 전용**(`isActiveClubOwner()` 또는 RPC에서 검증).
-- **서비스 관리자**(`/admin`, 조회 전용): 클럽 권한과 별개로 `service_admins`에 등록된 계정만 본다. 전체 클럽을 가로지르는 조회는 이 검증을 거치는 RPC로만 하고 RLS를 넓히지 말 것. 접속 현황은 앱 화면이 2분마다 `/api/presence`로 보내는 신호로 센다.
+- **서비스 관리자**(`/admin`, 조회 + 클럽 soft delete): 클럽 권한과 별개로 `service_admins`에 등록된 계정만 본다. 전체 클럽을 가로지르는 조회·삭제는 이 검증을 거치는 RPC로만 하고 RLS를 넓히지 말 것. 접속 현황은 앱 화면이 2분마다 `/api/presence`로 보내는 신호로 센다.
 - **QR 셀프 체크인**(`/checkin/[token]`): 유일한 **비로그인 데이터 경로**. 세션별 `checkin_token`을 검증하는 SECURITY DEFINER RPC(`get_checkin_roster`, `self_check_in`)로만 접근한다. 공개 기능을 위해 RLS를 완화하지 말 것.
 - **경로 가드**: [src/lib/supabase/middleware.ts](src/lib/supabase/middleware.ts)가 미인증 요청을 랜딩(`/`)으로 보낸다. 새 공개 페이지는 `PUBLIC_PATH_PREFIXES`([constants](src/lib/constants/index.ts))에, 새 공개 정적 파일은 [src/proxy.ts](src/proxy.ts)의 `matcher` 제외 목록에 추가해야 한다.
 - **모드 분리**: 일반 모드에는 승패/점수가 없고 `game_players`는 전원 `team=1`로 저장한다. 승패·점수·대진은 **대회 전용 테이블**(`tournaments`, `tournament_participants`, `tournament_matches`, `tournament_match_sides`, `tournament_results`)에만 둔다.

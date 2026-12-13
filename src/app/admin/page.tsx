@@ -57,7 +57,7 @@ function Clicks({ clicks, views }: { clicks: number; views: number }) {
   );
 }
 
-/** 서비스 전체 현황(조회 전용). 관리자가 아니면 존재하지 않는 페이지처럼 404를 낸다. */
+/** 서비스 전체 현황 + 클럽 삭제. 관리자가 아니면 존재하지 않는 페이지처럼 404를 낸다. */
 export default async function AdminPage() {
   if (!hasSupabaseEnv) notFound();
   if (!(await getCurrentUser())) redirect(ROUTES.home);
