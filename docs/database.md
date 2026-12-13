@@ -241,6 +241,7 @@ RLS는 운영 데이터와 동일 패턴(`is_club_member`).
 - `0024_close_stale_games.sql` — **진행 중 게임은 클럽의 최신 세션에만 존재**하도록 보장. 새 세션 생성 시 이전 세션의 `ongoing` 게임을 `finished`로 자동 종료(트리거 `trg_close_stale_games`), `start_game`은 지난 세션이면 `session superseded`로 거부. 종료를 누르지 않은 게임이 다음 운영일에 화면에서 사라진 채 코트를 계속 점유하던 문제 해결. 자동 종료된 게임의 `ended_at`은 실제 종료 시각이 아니라 자동 종료 시각이다.
 - `0025_expired_checkin_and_unique_session.sql` — 운영일(KST 06시, `operating_date()`)이 지난 세션의 QR은 `get_checkin_roster`가 `expired`로 반환하고 `self_check_in`이 `session expired`로 거부. `attendance_sessions (club_id, session_date)` 유니크(`uq_session_club_date`)로 하루 1세션 보장.
 - `0026_perf_indexes_and_rls.sql` — 장기 이용 성능. 조회 인덱스 4개 + RLS 검사를 쿼리당 1회로(`my_club_ids()`). 접근 허용 범위와 데이터는 변경 없음.
+- `0027_service_admin.sql` — 서비스 관리자 페이지(`/admin`). `service_admins`(관리자 계정, SQL Editor로만 등록)와 `user_presence`(사용자·클럽별 마지막 접속 시각 1행)를 추가. 두 테이블은 정책 없는 RLS ON이라 직접 접근 불가이고, `touch_presence`·`is_service_admin`·`service_overview`·`service_clubs` RPC로만 쓴다.
 
 ## 9. 마이그레이션 순서
 1. enum + `set_updated_at`

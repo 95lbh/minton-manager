@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  formatKstDateTime,
   formatOperatingDate,
   formatOperatingDay,
   operatingDate,
@@ -70,6 +71,10 @@ describe("운영일 표기", () => {
     const label = formatOperatingDate(kst(2026, 12, 13, 8));
     expect(label).toContain("12월 13일");
     expect(label).toContain("일");
+  });
+
+  it("실제 시각 표기는 운영일이 아니라 KST 달력 날짜를 쓴다", () => {
+    expect(formatKstDateTime(kst(2026, 12, 13, 2, 5).toISOString())).toBe("2026-12-13 02:05");
   });
 
   it("새벽 게임은 전날 운영일로 표기한다", () => {

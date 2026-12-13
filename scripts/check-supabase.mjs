@@ -205,6 +205,11 @@ warn(
   ? pass("0026 my_club_ids RPC")
   : fail("0026 my_club_ids RPC 없음 — 0026_perf_indexes_and_rls.sql");
 
+// 0027: 서비스 관리자 + 접속 현황
+(await rpcExists("is_service_admin"))
+  ? pass("0027 is_service_admin RPC")
+  : fail("0027 is_service_admin RPC 없음 — 0027_service_admin.sql");
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

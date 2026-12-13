@@ -38,6 +38,12 @@ export function formatOperatingDay(iso: string): string {
   return formatYmd(operatingDate(new Date(iso)), { month: "short", day: "numeric" });
 }
 
+/** 실제 시각의 KST 표기(운영일 아님). 예: "2026-12-13 23:05" */
+export function formatKstDateTime(iso: string): string {
+  const shifted = new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 16).replace("T", " ");
+}
+
 export const STATS_PERIODS = ["all", "30d", "month"] as const;
 export type StatsPeriod = (typeof STATS_PERIODS)[number];
 
