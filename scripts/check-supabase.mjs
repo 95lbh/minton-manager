@@ -189,6 +189,12 @@ warn(
     "        and tablename in ('games','game_players','attendance_records');",
 );
 
+// 0024: 지난 세션 게임 자동 종료 — 트리거라 anon 자동 확인 불가 → 수동 안내
+warn(
+  "0024 지난 게임 자동 종료는 자동 확인 불가 — SQL Editor에서 확인:\n" +
+    "      select tgname from pg_trigger where tgname = 'trg_close_stale_games';  (1행이면 적용됨)",
+);
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

@@ -42,6 +42,16 @@ describe("startGame", () => {
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.error.message).toContain("이미 진행 중인 게임");
   });
+
+  it("지난 세션으로 시작하면 새로고침 안내", async () => {
+    const rpc = vi
+      .fn()
+      .mockResolvedValue({ error: { message: "session superseded" } });
+    createClientMock.mockResolvedValue({ rpc });
+    const res = await startGame("old", "c", ["a", "b"]);
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.message).toContain("새로고침");
+  });
 });
 
 describe("endGame", () => {

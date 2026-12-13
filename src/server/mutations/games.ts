@@ -33,7 +33,9 @@ export async function startGame(
         ? "이미 진행 중인 게임이 있는 코트입니다."
         : error.message?.includes("uq_active_player")
           ? "이미 다른 게임에 배정된 사람이 있습니다."
-          : "게임 시작에 실패했습니다.";
+          : error.message === "session superseded"
+            ? "운영일이 바뀌었습니다. 화면을 새로고침한 뒤 다시 배정해주세요."
+            : "게임 시작에 실패했습니다.";
     return { ok: false, error: { message, detail: error.message } };
   }
 
