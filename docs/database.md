@@ -171,6 +171,11 @@ create index ix_attend_member   on public.attendance_records(member_id);
 create index ix_games_session   on public.games(session_id, status);
 create index ix_gameplayers_game on public.game_players(game_id);
 create index ix_clubadmins_user on public.club_admins(user_id);
+-- 0026: 기록이 쌓여도 느려지지 않도록
+create index ix_games_club              on public.games(club_id);
+create index ix_games_court_ongoing     on public.games(court_id) where status = 'ongoing';
+create index ix_gameplayers_attendance  on public.game_players(attendance_record_id);
+create index ix_attend_club             on public.attendance_records(club_id);
 ```
 
 ## 6. RLS 정책 (패턴)
@@ -190,6 +195,9 @@ create policy "club members writable by club staff"
   with check (is_club_member(club_id));
 ```
 > `courts`, `attendance_sessions`, `attendance_records`, `games`, `game_players` 에 동일 패턴 반복.
+>
+> **0026부터** 기록이 계속 늘어나는 5개 테이블(`club_members`, `attendance_sessions`, `attendance_records`, `games`, `game_players`)은 `club_id in (select my_club_ids())`로 검사한다. 판정 기준은 `is_club_member`와 같고, 행마다가 아니라 쿼리당 한 번만 평가된다. 행이 많이 쌓일 새 테이블은 이 형태를 쓴다.
+>
 > `clubs`: select/update는 `is_club_member(id)`, insert는 `owner_id = auth.uid()`.
 > `club_admins`: 관리(추가/삭제)는 `is_club_admin(club_id)`만.
 > `profiles`: 본인 행만(`id = auth.uid()`).
@@ -232,6 +240,7 @@ RLS는 운영 데이터와 동일 패턴(`is_club_member`).
 - `0017_realtime.sql` — `games`·`game_players`·`attendance_records`를 `supabase_realtime` 퍼블리케이션에 추가 + `replica identity full`. 클라이언트는 [useRealtimeRefresh](../src/hooks/use-realtime-refresh.ts)로 `club_id` 변경을 구독해 코트/대기열/출석을 라이브 동기화(postgres_changes는 테이블 RLS 적용 → 테넌트 격리 유지).
 - `0024_close_stale_games.sql` — **진행 중 게임은 클럽의 최신 세션에만 존재**하도록 보장. 새 세션 생성 시 이전 세션의 `ongoing` 게임을 `finished`로 자동 종료(트리거 `trg_close_stale_games`), `start_game`은 지난 세션이면 `session superseded`로 거부. 종료를 누르지 않은 게임이 다음 운영일에 화면에서 사라진 채 코트를 계속 점유하던 문제 해결. 자동 종료된 게임의 `ended_at`은 실제 종료 시각이 아니라 자동 종료 시각이다.
 - `0025_expired_checkin_and_unique_session.sql` — 운영일(KST 06시, `operating_date()`)이 지난 세션의 QR은 `get_checkin_roster`가 `expired`로 반환하고 `self_check_in`이 `session expired`로 거부. `attendance_sessions (club_id, session_date)` 유니크(`uq_session_club_date`)로 하루 1세션 보장.
+- `0026_perf_indexes_and_rls.sql` — 장기 이용 성능. 조회 인덱스 4개 + RLS 검사를 쿼리당 1회로(`my_club_ids()`). 접근 허용 범위와 데이터는 변경 없음.
 
 ## 9. 마이그레이션 순서
 1. enum + `set_updated_at`

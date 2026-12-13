@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { ClubSummary, MemberStatRow } from "@/server/queries/stats";
 import { GRADE_BY_VALUE } from "@/lib/constants";
+import { formatOperatingDate, operatingDate } from "@/lib/date";
 
 // 공유 카드는 화면 밖에서 렌더 후 PNG로 캡처한다.
 // html-to-image가 oklch(Tailwind v4 테마색)에서 불안정할 수 있어 카드 내부는 인라인 hex로 고정한다.
@@ -13,15 +14,6 @@ const BRAND = "#4281A4";
 const MALE = "#0ea5e9";
 const FEMALE = "#f43f5e";
 const ETC = "#cbd5e1";
-
-function formatToday(): string {
-  return new Date().toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
-}
 
 export function StatsShare({
   clubName,
@@ -68,7 +60,7 @@ export function StatsShare({
         cacheBust: true,
         backgroundColor: "#ffffff",
       });
-      const fileName = `${clubName}-통계-${new Date().toISOString().slice(0, 10)}.png`;
+      const fileName = `${clubName}-통계-${operatingDate()}.png`;
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], fileName, { type: "image/png" });
 
@@ -134,7 +126,7 @@ export function StatsShare({
               {clubName}
             </div>
             <div style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>
-              {formatToday()} 기준
+              {formatOperatingDate()} 기준
             </div>
           </div>
 

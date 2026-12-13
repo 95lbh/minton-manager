@@ -1,3 +1,4 @@
+import { formatOperatingDate } from "@/lib/date";
 import { getActiveClub } from "@/server/queries/clubs";
 import { getMembers } from "@/server/queries/members";
 import {
@@ -10,12 +11,7 @@ export default async function AttendancePage() {
   const club = await getActiveClub();
   if (!club) return null;
 
-  const today = new Date().toLocaleDateString("ko-KR", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
+  const today = formatOperatingDate();
 
   // 출석 탭 진입 시 오늘 세션을 자동 확보(없으면 생성). 별도 "시작" 단계 없음.
   const session = await getOrCreateTodaySession(club.id);

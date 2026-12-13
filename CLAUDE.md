@@ -56,7 +56,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 main push·PR마다 
 
 ## 핵심 아키텍처 원칙
 
-- **멀티테넌트**: 모든 운영 데이터의 기본 단위는 `club`이다. 운영 테이블은 `club_id`를 가지며 **Supabase RLS(`is_club_member`)로 격리**한다. 앱 쿼리에서도 `club_id`를 명시적으로 필터한다(이중 방어).
+- **멀티테넌트**: 모든 운영 데이터의 기본 단위는 `club`이다. 운영 테이블은 `club_id`를 가지며 **Supabase RLS(`is_club_member`, 기록이 많이 쌓이는 테이블은 같은 기준의 `my_club_ids()`)로 격리**한다. 앱 쿼리에서도 `club_id`를 명시적으로 필터한다(이중 방어).
 - **인증 모델**: 로그인하는 사용자는 **운영자뿐**이다(Google/Kakao OAuth). **회원(`club_members`)은 로그인하지 않는** 데이터일 뿐이다 — auth와 혼동하지 말 것.
 - **비회원 운영**: Supabase 익명 로그인 → `is_temporary` 클럽 생성(7일 무활동 시 cron이 soft delete) → `linkIdentity`로 정식 계정 전환 시 데이터 유지.
 - **권한 2단계**: 소유자(`clubs.owner_id`)와 공동 관리자(`club_admins`, `join_code`로 합류). 클럽 삭제·소유권 이임·관리자 내보내기·일괄 초기화 등 **되돌릴 수 없는 작업은 소유자 전용**(`isActiveClubOwner()` 또는 RPC에서 검증).
@@ -66,7 +66,7 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 main push·PR마다 
 - **게임 참가자의 단위는 회원이 아니라 `attendance_records.id`**다(게스트 포함). 게임·배정 코드의 player id는 모두 이 값이다.
 - **Soft delete**: 클럽·회원·코트·대회는 `deleted_at`을 쓰고, 조회 시 `.is("deleted_at", null)`을 빠뜨리지 않는다. 출석 레코드·대진 재생성·통계 초기화는 예외로 실제 삭제한다(세션 삭제는 게임까지 cascade).
 - **정합성은 DB가 보장**: 게임 시작/교체는 RPC 트랜잭션(`start_game`, `replace_game_players`), 중복 배정은 `uq_active_player` 인덱스, 타 클럽 회원 참조는 트리거(0021)가 막는다. 여러 테이블을 함께 바꿔야 하면 RPC를 우선 고려한다.
-- **운영일은 KST 오전 6시에 바뀐다.** "오늘"은 `new Date()`가 아니라 [operatingDate()](src/lib/date.ts)로 구한다.
+- **운영일은 KST 오전 6시에 바뀐다.** "오늘"은 `new Date()`가 아니라 [operatingDate()](src/lib/date.ts)로 구한다. 화면 표기·기간 계산도 같은 파일의 함수를 쓴다(서버는 UTC라 `toLocaleDateString`을 시간대 없이 쓰면 오전에 하루 밀린다).
 
 ### 데이터 흐름 (확립된 패턴 — 따를 것)
 

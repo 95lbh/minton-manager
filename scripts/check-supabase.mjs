@@ -200,6 +200,11 @@ warn(
   ? pass("0025 operating_date RPC")
   : fail("0025 operating_date RPC 없음 — 0025_expired_checkin_and_unique_session.sql");
 
+// 0026: 성능 인덱스 + RLS 검사 1회화 (인덱스·정책 본문은 anon 확인 불가)
+(await rpcExists("my_club_ids"))
+  ? pass("0026 my_club_ids RPC")
+  : fail("0026 my_club_ids RPC 없음 — 0026_perf_indexes_and_rls.sql");
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

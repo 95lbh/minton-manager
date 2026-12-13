@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveClub, isActiveClubOwner } from "@/server/queries/clubs";
 import { getMembers } from "@/server/queries/members";
 import { ROUTES } from "@/lib/constants";
+import { operatingDate } from "@/lib/date";
 import type { ActionResult } from "@/server/types";
 import type { MemberGender } from "@/types/db";
 import {
@@ -20,11 +21,6 @@ const VALID_GENDERS: MemberGender[] = ["male", "female", "other"];
 /** 파일명에 쓸 수 없는 문자를 정리. */
 function safeFileSegment(s: string): string {
   return (s || "club").replace(/[\\/:*?"<>|]+/g, "_").trim().slice(0, 40) || "club";
-}
-
-function yyyymmdd(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}`;
 }
 
 /**
@@ -54,7 +50,7 @@ export async function exportMembers(): Promise<
     })),
   };
 
-  const fileName = `myminton_${safeFileSegment(club.name)}_members_${yyyymmdd(now)}.json`;
+  const fileName = `myminton_${safeFileSegment(club.name)}_members_${operatingDate(now).replaceAll("-", "")}.json`;
   return { ok: true, data: { bundle, fileName } };
 }
 

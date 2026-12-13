@@ -9,6 +9,13 @@ import {
 } from "@/server/queries/stats";
 import { GENDER_LABEL, GRADE_BY_VALUE, SKILL_GRADES } from "@/lib/constants";
 import { buildAgeRows } from "@/lib/age";
+import {
+  STATS_PERIODS,
+  formatOperatingDay,
+  operatingDate,
+  statsRange,
+  type StatsPeriod,
+} from "@/lib/date";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StatsShare } from "@/features/stats/stats-share";
 import { PeriodSelect } from "@/features/stats/period-select";
@@ -21,34 +28,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "-";
-  return new Date(iso).toLocaleDateString("ko-KR", {
-    month: "short",
-    day: "numeric",
-  });
-}
-
-const PERIODS = ["all", "30d", "month"] as const;
-type Period = (typeof PERIODS)[number];
-
-function ymd(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-/** 기간 코드 → [from, to] 날짜 문자열. all 이면 null. */
-function rangeFor(period: Period): { from: string; to: string } | null {
-  if (period === "all") return null;
-  const now = new Date();
-  const to = ymd(now);
-  if (period === "month") {
-    return { from: ymd(new Date(now.getFullYear(), now.getMonth(), 1)), to };
-  }
-  const d = new Date(now);
-  d.setDate(d.getDate() - 29); // 최근 30일(오늘 포함)
-  return { from: ymd(d), to };
-}
-
 export default async function StatsPage({
   searchParams,
 }: {
@@ -58,8 +37,8 @@ export default async function StatsPage({
   if (!club) return null;
 
   const sp = await searchParams;
-  const period: Period = PERIODS.includes(sp.period as Period)
-    ? (sp.period as Period)
+  const period: StatsPeriod = STATS_PERIODS.includes(sp.period as StatsPeriod)
+    ? (sp.period as StatsPeriod)
     : "all";
 
   // 요약은 가벼우므로 먼저 받아 즉시 렌더. 무거운 회원별 통계는 아래에서 스트리밍.
@@ -131,9 +110,9 @@ async function StatsDetails({
   clubId: string;
   clubName: string;
   summary: ClubSummary;
-  period: Period;
+  period: StatsPeriod;
 }) {
-  const range = rangeFor(period);
+  const range = statsRange(period);
   const rows = range
     ? await getMemberStatsRange(clubId, range.from, range.to)
     : await getMemberStats(clubId);
@@ -166,7 +145,7 @@ async function StatsDetails({
   ];
   const levelMax = Math.max(1, ...levelRows.map((l) => l.count));
 
-  const currentYear = new Date().getFullYear();
+  const currentYear = Number(operatingDate().slice(0, 4));
   const ageRows = buildAgeRows(
     rows.map((r) => r.birthYear),
     currentYear,
@@ -304,7 +283,7 @@ async function StatsDetails({
                   {r.gameCount}
                 </TableCell>
                 <TableCell className="text-right text-muted-foreground">
-                  {formatDate(r.lastPlayedAt)}
+                  {r.lastPlayedAt ? formatOperatingDay(r.lastPlayedAt) : "-"}
                 </TableCell>
               </TableRow>
             ))}
