@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -11,6 +12,9 @@ export const getCurrentUser = cache(async function getCurrentUser() {
   const supabase = await createClient();
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
+  // 인증 서버와 통신이 실패한 것을 "로그아웃 상태"로 취급해 첫 화면으로 보내지 않는다.
+  if (isAuthRetryableFetchError(error)) throw error;
   return user;
 });

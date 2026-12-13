@@ -231,6 +231,7 @@ RLS는 운영 데이터와 동일 패턴(`is_club_member`).
 - `0016_transfer_ownership.sql` — `transfer_club_ownership(_club_id, _user_id)` RPC. 현재 소유자가 기존 공동 관리자에게 `clubs.owner_id`를 이임(SECURITY DEFINER + 소유자 본인 검증, 임시 클럽 불가, 자기 자신 불가). 이전 소유자는 admin 공동 관리자로 잔류.
 - `0017_realtime.sql` — `games`·`game_players`·`attendance_records`를 `supabase_realtime` 퍼블리케이션에 추가 + `replica identity full`. 클라이언트는 [useRealtimeRefresh](../src/hooks/use-realtime-refresh.ts)로 `club_id` 변경을 구독해 코트/대기열/출석을 라이브 동기화(postgres_changes는 테이블 RLS 적용 → 테넌트 격리 유지).
 - `0024_close_stale_games.sql` — **진행 중 게임은 클럽의 최신 세션에만 존재**하도록 보장. 새 세션 생성 시 이전 세션의 `ongoing` 게임을 `finished`로 자동 종료(트리거 `trg_close_stale_games`), `start_game`은 지난 세션이면 `session superseded`로 거부. 종료를 누르지 않은 게임이 다음 운영일에 화면에서 사라진 채 코트를 계속 점유하던 문제 해결. 자동 종료된 게임의 `ended_at`은 실제 종료 시각이 아니라 자동 종료 시각이다.
+- `0025_expired_checkin_and_unique_session.sql` — 운영일(KST 06시, `operating_date()`)이 지난 세션의 QR은 `get_checkin_roster`가 `expired`로 반환하고 `self_check_in`이 `session expired`로 거부. `attendance_sessions (club_id, session_date)` 유니크(`uq_session_club_date`)로 하루 1세션 보장.
 
 ## 9. 마이그레이션 순서
 1. enum + `set_updated_at`

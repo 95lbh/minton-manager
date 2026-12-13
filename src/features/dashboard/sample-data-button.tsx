@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Sparkles, Loader2 } from "lucide-react";
 import { seedSampleData } from "@/server/mutations/admin";
 
@@ -13,7 +14,7 @@ export function SampleDataButton() {
 
   const run = () => {
     startTransition(async () => {
-      const res = await seedSampleData();
+      const res = await safeAction(() => seedSampleData());
       if (res.ok) {
         toast.success(
           `샘플 회원 ${res.data?.members ?? 0}명·코트 ${res.data?.courts ?? 0}개를 만들었어요.`,

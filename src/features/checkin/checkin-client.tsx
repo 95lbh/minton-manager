@@ -49,7 +49,11 @@ export function CheckinClient({
         _member_id: m.id,
       });
       if (error) {
-        toast.error("출석 처리에 실패했어요. 다시 시도해 주세요.");
+        toast.error(
+          error.message === "session expired"
+            ? "지난 모임의 QR이에요. 오늘의 QR을 다시 스캔해 주세요."
+            : "출석 처리에 실패했어요. 다시 시도해 주세요.",
+        );
         return;
       }
       setMembers((prev) =>

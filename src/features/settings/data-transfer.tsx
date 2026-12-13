@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Download, Upload, Layers, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,7 @@ export function DataTransferSettings({
 
   const doExport = () => {
     startTransition(async () => {
-      const res = await exportMembers();
+      const res = await safeAction(() => exportMembers());
       if (!res.ok || !res.data) {
         toast.error(res.ok ? "내보낼 데이터가 없습니다." : res.error.message);
         return;
@@ -91,7 +92,7 @@ export function DataTransferSettings({
     const members = staged.members;
     setStaged(null);
     startTransition(async () => {
-      const res = await importMembers(members, mode);
+      const res = await safeAction(() => importMembers(members, mode));
       if (!res.ok) {
         toast.error(res.error.message);
         return;

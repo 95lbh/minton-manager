@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Users, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resetMembers, resetStatsData } from "@/server/mutations/admin";
@@ -17,7 +18,7 @@ export function DataResetSettings({ isOwner = true }: { isOwner?: boolean }) {
     )
       return;
     startTransition(async () => {
-      const res = await resetMembers();
+      const res = await safeAction(() => resetMembers());
       if (res.ok) {
         toast.success(`회원 ${res.data?.count ?? 0}명을 정리했습니다.`);
       } else {
@@ -34,7 +35,7 @@ export function DataResetSettings({ isOwner = true }: { isOwner?: boolean }) {
     )
       return;
     startTransition(async () => {
-      const res = await resetStatsData();
+      const res = await safeAction(() => resetStatsData());
       if (res.ok) {
         toast.success("출석·게임 데이터를 초기화했습니다.");
       } else {

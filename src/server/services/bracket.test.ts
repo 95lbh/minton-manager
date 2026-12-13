@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { nextPow2, bracketSeeds, seedPairs } from "./bracket";
+import { nextPow2, bracketSeeds, seedPairs, nextRoundPairs } from "./bracket";
 
 describe("nextPow2", () => {
   it("올림 거듭제곱", () => {
@@ -51,5 +51,43 @@ describe("seedPairs", () => {
 
   it("2명: 1경기", () => {
     expect(seedPairs(2)).toEqual([{ a: 1, b: 2 }]);
+  });
+});
+
+describe("nextRoundPairs", () => {
+  const u = (id: string, hadBye = false) => ({ ids: [id], hadBye });
+
+  it("짝수: 인접한 승자끼리", () => {
+    expect(nextRoundPairs([u("a"), u("b"), u("c"), u("d")])).toEqual([
+      { blue: ["a"], white: ["b"] },
+      { blue: ["c"], white: ["d"] },
+    ]);
+  });
+
+  it("홀수: 남는 승자는 탈락이 아니라 부전승", () => {
+    expect(nextRoundPairs([u("a"), u("b"), u("c")])).toEqual([
+      { blue: ["a"], white: ["b"] },
+      { blue: ["c"], white: [] },
+    ]);
+  });
+
+  it("이미 부전승한 유닛은 연속 부전승을 피한다", () => {
+    expect(nextRoundPairs([u("a"), u("b"), u("c", true)])).toEqual([
+      { blue: ["a"], white: ["c"] },
+      { blue: ["b"], white: [] },
+    ]);
+  });
+
+  it("어떤 인원이든 한 명도 빠지지 않고 결승까지 줄어든다", () => {
+    for (let n = 2; n <= 17; n++) {
+      let units = Array.from({ length: n }, (_, i) => u(`p${i}`));
+      while (units.length > 1) {
+        const pairs = nextRoundPairs(units);
+        expect(pairs.flatMap((p) => [...p.blue, ...p.white]).sort()).toEqual(
+          units.flatMap((x) => x.ids).sort(),
+        );
+        units = pairs.map((p) => ({ ids: p.blue, hadBye: p.white.length === 0 }));
+      }
+    }
   });
 });

@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { deleteTournament } from "@/server/mutations/tournaments";
@@ -21,7 +22,7 @@ export function DeleteTournamentButton({
   const remove = () => {
     if (!confirm(`'${tournamentName}' 대회를 삭제할까요?`)) return;
     startTransition(async () => {
-      const res = await deleteTournament(tournamentId);
+      const res = await safeAction(() => deleteTournament(tournamentId));
       if (res.ok) {
         toast.success("대회를 삭제했습니다.");
         router.push(ROUTES.tournaments);

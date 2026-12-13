@@ -8,7 +8,7 @@ import type { ActionResult } from "@/server/types";
 import { splitTeams, DEFAULT_LEVEL } from "@/server/services/team-split";
 import { scheduleTeamGames } from "@/server/services/team-schedule";
 import { makePairs, roundRobin } from "@/server/services/league";
-import { seedPairs } from "@/server/services/bracket";
+import { seedPairs, nextRoundPairs } from "@/server/services/bracket";
 import { getMatches } from "@/server/queries/tournaments";
 import type {
   MemberGender,
@@ -299,7 +299,7 @@ export async function generateTournamentManual(
   return { ok: true, data: { excluded: excludedNames.length, excludedNames } };
 }
 
-/** 토너먼트 다음 라운드 생성: 현재 마지막 라운드 승자끼리 대진. */
+/** 토너먼트 다음 라운드 생성: 현재 마지막 라운드 승자끼리 대진(홀수면 한 유닛은 부전승). */
 export async function generateNextRound(
   tournamentId: string,
 ): Promise<ActionResult> {
@@ -325,7 +325,9 @@ export async function generateNextRound(
   for (const m of roundMatches) {
     const blueIds = m.blue.map((p) => p.id);
     const whiteIds = m.white.map((p) => p.id);
-    if (whiteIds.length === 0) {
+    if (blueIds.length === 0 && whiteIds.length === 0) {
+      continue; // 양쪽 참가자가 모두 제거된 경기
+    } else if (whiteIds.length === 0) {
       winners.push(blueIds);
     } else if (blueIds.length === 0) {
       winners.push(whiteIds);
@@ -340,12 +342,21 @@ export async function generateNextRound(
 
   const supabase = await createClient();
   const nextRound = maxRound + 1;
-  const pairCount = Math.floor(winners.length / 2);
+
+  // 지금까지 부전승한 유닛(한쪽만 있는 경기)
+  const byeIds = new Set(
+    all
+      .filter((m) => (m.blue.length === 0) !== (m.white.length === 0))
+      .flatMap((m) => [...m.blue, ...m.white].map((p) => p.id)),
+  );
+  const pairs = nextRoundPairs(
+    winners.map((ids) => ({ ids, hadBye: ids.some((id) => byeIds.has(id)) })),
+  );
 
   const { data: inserted, error: mErr } = await supabase
     .from("tournament_matches")
     .insert(
-      Array.from({ length: pairCount }, (_, i) => ({
+      pairs.map((_, i) => ({
         club_id: club.id,
         tournament_id: tournamentId,
         round: nextRound,
@@ -359,11 +370,11 @@ export async function generateNextRound(
   const ordered = [...inserted].sort((a, b) => (a.order_no as number) - (b.order_no as number));
 
   const sides: { club_id: string; match_id: string; team: TournamentTeam; participant_id: string }[] = [];
-  for (let k = 0; k < pairCount; k++) {
+  pairs.forEach((pair, k) => {
     const matchId = ordered[k].id as string;
-    winners[2 * k].forEach((pid) => sides.push({ club_id: club.id, match_id: matchId, team: "blue", participant_id: pid }));
-    winners[2 * k + 1].forEach((pid) => sides.push({ club_id: club.id, match_id: matchId, team: "white", participant_id: pid }));
-  }
+    pair.blue.forEach((pid) => sides.push({ club_id: club.id, match_id: matchId, team: "blue", participant_id: pid }));
+    pair.white.forEach((pid) => sides.push({ club_id: club.id, match_id: matchId, team: "white", participant_id: pid }));
+  });
 
   const { error: sErr } = await supabase.from("tournament_match_sides").insert(sides);
   if (sErr) {

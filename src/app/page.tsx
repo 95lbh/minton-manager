@@ -113,7 +113,8 @@ const JSON_LD = {
  */
 export default async function Home() {
   if (hasSupabaseEnv) {
-    const user = await getCurrentUser();
+    // 랜딩은 인증 확인이 실패해도 보여준다.
+    const user = await getCurrentUser().catch(() => null);
     if (user) redirect(ROUTES.dashboard);
   }
 

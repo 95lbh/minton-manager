@@ -3,6 +3,7 @@
 import { useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { setSeedOrder } from "@/server/mutations/tournaments";
@@ -42,7 +43,7 @@ export function SeedEditor({
 
   const save = (ids: string[]) => {
     startTransition(async () => {
-      const res = await setSeedOrder(tournamentId, ids);
+      const res = await safeAction(() => setSeedOrder(tournamentId, ids));
       if (res.ok) router.refresh();
       else toast.error(res.error.message);
     });

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 import { getCurrentUser } from "@/server/queries/auth";
 import type { Club, ClubAdmin } from "@/types/db";
 
@@ -24,8 +25,8 @@ export async function listClubAdmins(clubId: string): Promise<ClubAdminView[]> {
   const { data, error } = await supabase.rpc("list_club_admins", {
     _club_id: clubId,
   });
-  if (error || !data) return [];
-  return data as ClubAdminView[];
+  assertNoError(error, "관리자 목록");
+  return (data ?? []) as ClubAdminView[];
 }
 
 /**
@@ -47,11 +48,12 @@ export const getMyClubs = cache(async function getMyClubs(): Promise<MyClub[]> {
     .eq("user_id", user.id)
     .order("created_at", { ascending: true });
 
-  if (error || !data) return [];
+  // 실패를 "클럽 없음"으로 넘기면 기존 사용자가 온보딩(클럽 생성)으로 튕긴다.
+  assertNoError(error, "클럽 목록");
 
   const seen = new Set<string>();
   const clubs: MyClub[] = [];
-  for (const row of data) {
+  for (const row of data ?? []) {
     const club = row.clubs as unknown as Club;
     if (!club || club.deleted_at || seen.has(club.id)) continue;
     seen.add(club.id);

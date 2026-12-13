@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 import type { Tournament, TournamentParticipant } from "@/types/db";
 
 /** 클럽의 대회 목록(삭제 제외, 최신순). */
@@ -12,8 +13,8 @@ export async function getTournaments(clubId: string): Promise<Tournament[]> {
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
-  if (error || !data) return [];
-  return data as Tournament[];
+  assertNoError(error, "대회 목록");
+  return (data ?? []) as Tournament[];
 }
 
 /** 단일 대회(삭제 제외). 없으면 null. */
@@ -26,8 +27,9 @@ export async function getTournament(id: string): Promise<Tournament | null> {
     .is("deleted_at", null)
     .maybeSingle();
 
-  if (error || !data) return null;
-  return data as Tournament;
+  if (error?.code === "22P02") return null; // 주소의 id가 uuid 형식이 아님 → 404
+  assertNoError(error, "대회");
+  return data as Tournament | null;
 }
 
 /** 대회 참가자 목록(등록 순). */
@@ -41,8 +43,8 @@ export async function getParticipants(
     .eq("tournament_id", tournamentId)
     .order("created_at", { ascending: true });
 
-  if (error || !data) return [];
-  return data as TournamentParticipant[];
+  assertNoError(error, "참가자 목록");
+  return (data ?? []) as TournamentParticipant[];
 }
 
 export interface MatchView {
@@ -73,11 +75,11 @@ export async function getMatches(tournamentId: string): Promise<MatchView[]> {
     .order("round", { ascending: true, nullsFirst: true })
     .order("order_no", { ascending: true });
 
-  if (error || !data) return [];
+  assertNoError(error, "대진");
 
   type RawResult = { score_blue: number; score_white: number };
   return (
-    data as unknown as {
+    (data ?? []) as unknown as {
       id: string;
       order_no: number;
       round: number | null;

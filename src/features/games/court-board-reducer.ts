@@ -43,6 +43,7 @@ export function optimisticReducer(
         ...state,
         ongoing: [...state.ongoing, game],
         pool: state.pool.filter((p) => !ids.has(p.id)),
+        playing: [...state.playing, ...action.players],
       };
     }
     case "end":

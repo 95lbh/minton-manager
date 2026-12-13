@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Copy, RefreshCw, LogIn, Trash2, UserMinus, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +50,7 @@ export function ClubSettings({
     }
     if (trimmed === clubName) return;
     startTransition(async () => {
-      const res = await renameClub(clubId, trimmed);
+      const res = await safeAction(() => renameClub(clubId, trimmed));
       if (res.ok) {
         toast.success("클럽 이름을 변경했습니다.");
         router.refresh();
@@ -72,7 +73,7 @@ export function ClubSettings({
     if (!confirm("코드를 재생성하면 이전 코드는 더 이상 사용할 수 없습니다. 계속할까요?"))
       return;
     startTransition(async () => {
-      const res = await regenerateJoinCode(clubId);
+      const res = await safeAction(() => regenerateJoinCode(clubId));
       if (res.ok) {
         if (res.data) setCode(res.data.code);
         toast.success("새 코드를 생성했습니다.");
@@ -88,7 +89,7 @@ export function ClubSettings({
       return;
     }
     startTransition(async () => {
-      const res = await joinClubByCode(joinInput.trim());
+      const res = await safeAction(() => joinClubByCode(joinInput.trim()));
       if (res.ok) {
         toast.success("클럽에 참여했습니다.");
         setJoinInput("");
@@ -103,7 +104,7 @@ export function ClubSettings({
   const removeAdmin = (userId: string, label: string) => {
     if (!confirm(`'${label}' 님을 이 클럽에서 내보낼까요?`)) return;
     startTransition(async () => {
-      const res = await removeClubAdmin(clubId, userId);
+      const res = await safeAction(() => removeClubAdmin(clubId, userId));
       if (res.ok) {
         toast.success("내보냈습니다.");
         router.refresh();
@@ -123,7 +124,7 @@ export function ClubSettings({
     )
       return;
     startTransition(async () => {
-      const res = await transferClubOwnership(clubId, userId);
+      const res = await safeAction(() => transferClubOwnership(clubId, userId));
       if (res.ok) {
         toast.success(`'${label}' 님에게 소유권을 넘겼습니다.`);
         router.refresh();
@@ -136,7 +137,7 @@ export function ClubSettings({
   const removeClub = () => {
     if (!confirm(`'${clubName}' 클럽을 삭제할까요? 이 작업은 되돌릴 수 없습니다.`)) return;
     startTransition(async () => {
-      const res = await deleteClub(clubId);
+      const res = await safeAction(() => deleteClub(clubId));
       if (res.ok) {
         toast.success("클럽을 삭제했습니다.");
         router.push(ROUTES.dashboard);

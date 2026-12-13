@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import {
   Dialog,
   DialogContent,
@@ -40,7 +41,7 @@ export function CreateClubDialog({
     startTransition(async () => {
       const fd = new FormData();
       fd.set("name", trimmed);
-      const res = await createClub(fd);
+      const res = await safeAction(() => createClub(fd));
       if (res.ok) {
         toast.success("새 클럽을 만들었습니다.");
         setName("");

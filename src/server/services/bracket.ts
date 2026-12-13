@@ -44,3 +44,26 @@ export function seedPairs(count: number): { a: number | null; b: number | null }
   }
   return pairs;
 }
+
+/**
+ * 승자들로 다음 라운드 대진을 만든다(인접한 승자끼리).
+ * 직접 짠 대진은 2의 거듭제곱이 아닐 수 있어 승자가 홀수로 남는다. 이때 한 유닛은
+ * 부전승(white가 빈 경기)으로 올린다. 부전승이 한 유닛에 몰리지 않도록 아직 부전승이 없던
+ * 유닛 중 마지막을 고른다.
+ */
+export function nextRoundPairs(
+  winners: { ids: string[]; hadBye: boolean }[],
+): { blue: string[]; white: string[] }[] {
+  const rest = [...winners];
+  let bye: { ids: string[] } | undefined;
+  if (rest.length % 2 === 1) {
+    const idx = rest.map((w) => w.hadBye).lastIndexOf(false);
+    [bye] = rest.splice(idx === -1 ? rest.length - 1 : idx, 1);
+  }
+  const pairs: { blue: string[]; white: string[] }[] = [];
+  for (let k = 0; k < rest.length; k += 2) {
+    pairs.push({ blue: rest[k].ids, white: rest[k + 1].ids });
+  }
+  if (bye) pairs.push({ blue: bye.ids, white: [] });
+  return pairs;
+}

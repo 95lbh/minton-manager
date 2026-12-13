@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 
 /** 신규 클럽 시작 가이드용 진행 상황(각 단계 데이터 유무). */
 export interface OnboardingProgress {
@@ -32,6 +33,9 @@ export async function getOnboardingProgress(
     supabase.from("attendance_records").select("id", head).eq("club_id", clubId),
     supabase.from("games").select("id", head).eq("club_id", clubId),
   ]);
+
+  for (const r of [members, courts, attendance, games])
+    assertNoError(r.error, "시작 가이드");
 
   return {
     members: members.count ?? 0,

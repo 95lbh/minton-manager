@@ -195,6 +195,11 @@ warn(
     "      select tgname from pg_trigger where tgname = 'trg_close_stale_games';  (1행이면 적용됨)",
 );
 
+// 0025: 지난 QR 차단 + 하루 1세션
+(await rpcExists("operating_date"))
+  ? pass("0025 operating_date RPC")
+  : fail("0025 operating_date RPC 없음 — 0025_expired_checkin_and_unique_session.sql");
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

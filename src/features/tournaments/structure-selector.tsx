@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Button } from "@/components/ui/button";
 import { setTournamentStructure } from "@/server/mutations/tournaments";
 import { TOURNAMENT_STRUCTURE_LABEL } from "@/lib/constants";
@@ -39,7 +40,7 @@ export function StructureSelector({
     )
       return;
     startTransition(async () => {
-      const res = await setTournamentStructure(tournamentId, value);
+      const res = await safeAction(() => setTournamentStructure(tournamentId, value));
       if (res.ok) {
         toast.success(`형식: ${TOURNAMENT_STRUCTURE_LABEL[value]}`);
         router.refresh();

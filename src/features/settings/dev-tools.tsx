@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { FlaskConical, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,7 +71,7 @@ export function DevTools() {
   const seed = () => {
     const n = Number(count);
     startTransition(async () => {
-      const res = await seedRandomMembers(n);
+      const res = await safeAction(() => seedRandomMembers(n));
       if (res.ok) {
         toast.success(`무작위 회원 ${res.data?.created ?? n}명을 생성했습니다.`);
       } else {

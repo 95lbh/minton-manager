@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Plus, Trophy } from "lucide-react";
 import {
   Dialog,
@@ -40,7 +41,7 @@ export function TournamentsManager({ tournaments }: { tournaments: Tournament[] 
       return;
     }
     startTransition(async () => {
-      const res = await createTournament(name.trim(), matchType);
+      const res = await safeAction(() => createTournament(name.trim(), matchType));
       if (res.ok && res.data) {
         toast.success("대회를 만들었습니다.");
         setName("");

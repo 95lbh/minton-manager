@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 import { operatingDate } from "@/lib/date";
 import type { MemberGender } from "@/types/db";
 
@@ -40,6 +41,8 @@ export async function getMemberStats(clubId: string): Promise<MemberStatRow[]> {
       .select("member_id, attend_cnt, game_cnt, last_played_at")
       .eq("club_id", clubId),
   ]);
+
+  assertNoError(membersRes.error ?? statsRes.error, "회원 통계");
 
   const members = membersRes.data ?? [];
   const statMap = new Map(
@@ -90,9 +93,9 @@ export async function getMemberStatsRange(
     _from: from,
     _to: to,
   });
-  if (error || !data) return [];
+  assertNoError(error, "기간 통계");
 
-  const rows: MemberStatRow[] = (data as Record<string, unknown>[]).map((r) => ({
+  const rows: MemberStatRow[] = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
     memberId: r.member_id as string,
     name: r.name as string,
     gender: (r.gender as MemberStatRow["gender"]) ?? null,
@@ -120,7 +123,8 @@ export async function getClubSummary(clubId: string): Promise<ClubSummary> {
     supabase
       .from("games")
       .select("id", { count: "exact", head: true })
-      .eq("club_id", clubId),
+      .eq("club_id", clubId)
+      .neq("status", "canceled"),
     supabase
       .from("attendance_sessions")
       .select("id")
@@ -130,6 +134,11 @@ export async function getClubSummary(clubId: string): Promise<ClubSummary> {
       .limit(1)
       .maybeSingle(),
   ]);
+
+  assertNoError(
+    membersRes.error ?? gamesRes.error ?? todaySessionRes.error,
+    "클럽 요약",
+  );
 
   let todayAttendance = 0;
   let todayGames = 0;
@@ -143,8 +152,10 @@ export async function getClubSummary(clubId: string): Promise<ClubSummary> {
       supabase
         .from("games")
         .select("id", { count: "exact", head: true })
-        .eq("session_id", sessionId),
+        .eq("session_id", sessionId)
+        .neq("status", "canceled"),
     ]);
+    assertNoError(attRes.error ?? gRes.error, "오늘 현황");
     todayAttendance = attRes.count ?? 0;
     todayGames = gRes.count ?? 0;
   }

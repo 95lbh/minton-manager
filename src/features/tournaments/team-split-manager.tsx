@@ -3,6 +3,8 @@
 import { useMemo, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
+import type { ActionResult } from "@/server/types";
 import { Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { autoSplitTeams, setParticipantTeam } from "@/server/mutations/tournaments";
@@ -60,16 +62,16 @@ export function TeamSplitManager({
   const unassigned = participants.filter((p) => !p.team).length;
 
   const run = (
-    fn: () => Promise<{ ok: boolean; error?: { message: string } }>,
+    fn: () => Promise<ActionResult>,
     msg: string,
   ) => {
     startTransition(async () => {
-      const res = await fn();
+      const res = await safeAction(fn);
       if (res.ok) {
         if (msg) toast.success(msg);
         router.refresh();
       } else {
-        toast.error(res.error?.message ?? "오류가 발생했습니다.");
+        toast.error(res.error.message);
       }
     });
   };

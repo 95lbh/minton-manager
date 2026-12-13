@@ -9,10 +9,10 @@ import { useEffect } from "react";
  */
 export default function GlobalError({
   error,
-  reset,
+  unstable_retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  unstable_retry: () => void;
 }) {
   useEffect(() => {
     console.error("[global-error]", error);
@@ -46,7 +46,7 @@ export default function GlobalError({
             </p>
           )}
           <button
-            onClick={() => reset()}
+            onClick={() => unstable_retry()}
             style={{
               marginTop: 16,
               padding: "8px 16px",

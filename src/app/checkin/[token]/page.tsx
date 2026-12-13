@@ -54,6 +54,18 @@ export default async function CheckinPage({
     );
   }
 
+  if (roster.status === "expired") {
+    return (
+      <Shell title={roster.clubName}>
+        <p className="rounded-xl border border-amber-300 bg-amber-50 p-8 text-center text-sm text-amber-900">
+          지난 모임의 QR이에요.
+          <br />
+          관리자 화면에 있는 오늘의 QR을 다시 스캔해 주세요.
+        </p>
+      </Shell>
+    );
+  }
+
   if (roster.status !== "open") {
     return (
       <Shell title={roster.clubName}>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,7 @@ export function CreateClubForm() {
     const fd = new FormData();
     fd.set("name", name.trim());
     startTransition(async () => {
-      const res = await createClub(fd);
+      const res = await safeAction(() => createClub(fd));
       if (res.ok) {
         toast.success("클럽이 생성되었습니다.");
         router.push(ROUTES.dashboard);

@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Play, Square, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +24,7 @@ export function TournamentStatusControl({
   const change = (next: TournamentStatus, msg: string, confirmMsg?: string) => {
     if (confirmMsg && !confirm(confirmMsg)) return;
     startTransition(async () => {
-      const res = await setTournamentStatus(tournamentId, next);
+      const res = await safeAction(() => setTournamentStatus(tournamentId, next));
       if (res.ok) {
         toast.success(msg);
         router.refresh();

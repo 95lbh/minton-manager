@@ -53,7 +53,7 @@ export function CourtBoard({
   data: CourtViewData;
 }) {
   const [optData, applyOptimistic] = useOptimistic(data, optimisticReducer);
-  const { courts, ongoing, pool, currentSeq, history } = optData;
+  const { courts, ongoing, pool, playing, currentSeq, history } = optData;
   const { pending, run: runAction } = useServerAction();
 
   // 다른 스태프의 코트 배정·게임·출석 변경을 실시간 반영.
@@ -75,11 +75,20 @@ export function CourtBoard({
     return m;
   }, [ongoing]);
 
-  const poolById = useMemo(() => {
-    const m = new Map<string, PoolPlayer>();
-    for (const p of pool) m.set(p.id, p);
-    return m;
-  }, [pool]);
+  // 대기자 + 게임 중인 사람. 멤버 수정 시 현재 선수의 이름을 찾으려면 둘 다 필요하다.
+  const poolById = useMemo(
+    () => new Map([...pool, ...playing].map((p) => [p.id, p])),
+    [pool, playing],
+  );
+
+  // 멤버 수정 중이면 그 게임의 선수도 목록에 보여, 뺐다가 다시 넣을 수 있게 한다.
+  const visiblePool = useMemo(() => {
+    const editing =
+      openCourt && openMode === "edit" ? ongoingByCourt.get(openCourt) : undefined;
+    if (!editing) return pool;
+    const ids = new Set(editing.players.map((p) => p.attendanceRecordId));
+    return [...pool, ...playing.filter((p) => ids.has(p.id))];
+  }, [pool, playing, openCourt, openMode, ongoingByCourt]);
 
   // 배정 가능한 사람 = 대기중(present)만
   const availablePool = useMemo(
@@ -236,7 +245,7 @@ export function CourtBoard({
     <div data-no-swipe className="grid gap-5 lg:grid-cols-12 lg:items-start">
       {/* 좌측: 대기자 큐 */}
       <PoolSection
-        pool={pool}
+        pool={visiblePool}
         availableCount={availablePool.length}
         panelOpen={openCourt !== null}
         selectedIds={openCourt ? selOf(openCourt) : EMPTY_SET}

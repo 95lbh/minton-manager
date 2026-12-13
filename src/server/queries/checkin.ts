@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 import type { MemberGender } from "@/types/db";
 
 export interface CheckinMember {
@@ -29,7 +30,10 @@ export async function getCheckinRoster(
   const { data, error } = await supabase.rpc("get_checkin_roster", {
     _token: token,
   });
-  if (error || !data || data.length === 0) return null;
+  // 토큰이 uuid 형식이 아니면 잘못된 링크. 그 외 실패는 통신 문제라 재시도를 안내한다.
+  if (error?.code === "22P02") return null;
+  assertNoError(error, "출석 명단");
+  if (!data || data.length === 0) return null;
 
   const first = data[0] as Record<string, unknown>;
   return {

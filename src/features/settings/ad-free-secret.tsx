@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { setAdFree } from "@/server/mutations/prefs";
 
 const NEED = 7; // 비밀 토글 활성화에 필요한 연속 탭 수
@@ -22,7 +23,7 @@ export function AdFreeSecret({ adFree }: { adFree: boolean }) {
     if (n >= NEED) {
       setTaps(0);
       startTransition(async () => {
-        const res = await setAdFree(!adFree);
+        const res = await safeAction(() => setAdFree(!adFree));
         if (res.ok) {
           toast.success(
             !adFree ? "광고를 제거했습니다." : "광고를 다시 표시합니다.",

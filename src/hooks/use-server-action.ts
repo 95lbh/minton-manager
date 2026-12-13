@@ -2,6 +2,7 @@
 
 import { useCallback, useTransition } from "react";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import type { ActionResult } from "@/server/types";
 
 /**
@@ -11,6 +12,7 @@ import type { ActionResult } from "@/server/types";
  * - optimistic: 트랜잭션 시작 직후(await 전) 즉시 적용할 낙관적 갱신.
  * - onSuccess(data): 성공 후 콜백(예: 제외 인원 안내, 폼 닫기).
  * - success: 성공 토스트 메시지(없으면 토스트 생략).
+ * - 통신 실패(throw)도 실패 결과로 바꿔 토스트로 안내한다(safeAction).
  * - onError: 기본은 error.message 토스트. 커스텀 처리 시 지정.
  */
 export function useServerAction() {
@@ -28,7 +30,7 @@ export function useServerAction() {
     ) => {
       startTransition(async () => {
         if (opts?.optimistic) opts.optimistic();
-        const res = await fn();
+        const res = await safeAction(fn);
         if (res.ok) {
           if (opts?.success) toast.success(opts.success);
           opts?.onSuccess?.(res.data);

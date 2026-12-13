@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 import type { ClubMember } from "@/types/db";
 
 /** 클럽 회원 목록. includeInactive=false 면 active 만. */
@@ -18,6 +19,6 @@ export async function getMembers(
   if (!includeInactive) query = query.eq("status", "active");
 
   const { data, error } = await query;
-  if (error || !data) return [];
-  return data as ClubMember[];
+  assertNoError(error, "회원 목록");
+  return (data ?? []) as ClubMember[];
 }

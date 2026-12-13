@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { safeAction } from "@/lib/safe-action";
 import { Check, ChevronsUpDown, Plus, Pencil } from "lucide-react";
 import {
   DropdownMenu,
@@ -42,8 +43,9 @@ export function ClubSwitcher({
   const handleSelect = (clubId: string) => {
     if (clubId === activeClub.id) return;
     startTransition(async () => {
-      await setActiveClub(clubId);
-      router.refresh();
+      const res = await safeAction(() => setActiveClub(clubId));
+      if (res.ok) router.refresh();
+      else toast.error(res.error.message);
     });
   };
 
@@ -63,7 +65,7 @@ export function ClubSwitcher({
       return;
     }
     startTransition(async () => {
-      const res = await renameClub(activeClub.id, trimmed);
+      const res = await safeAction(() => renameClub(activeClub.id, trimmed));
       if (res.ok) {
         toast.success("클럽 이름을 변경했습니다.");
         setRenameOpen(false);

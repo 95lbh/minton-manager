@@ -70,9 +70,9 @@ CI([.github/workflows/ci.yml](.github/workflows/ci.yml))는 main push·PR마다 
 
 ### 데이터 흐름 (확립된 패턴 — 따를 것)
 
-1. **읽기**: 서버 컴포넌트(page.tsx)에서 `server/queries/*` 호출 → 클라이언트 매니저에 props로 전달. 활성 클럽은 `active_club_id` 쿠키 기반 [getActiveClub()](src/server/queries/clubs.ts)으로 얻는다(`cache()`로 요청당 1회). 독립적인 쿼리는 `Promise.all`로 병렬화한다.
+1. **읽기**: 조회 실패는 빈 값으로 숨기지 말고 `assertNoError`로 던진다(error.tsx가 재시도 화면 표시). 서버 컴포넌트(page.tsx)에서 `server/queries/*` 호출 → 클라이언트 매니저에 props로 전달. 활성 클럽은 `active_club_id` 쿠키 기반 [getActiveClub()](src/server/queries/clubs.ts)으로 얻는다(`cache()`로 요청당 1회). 독립적인 쿼리는 `Promise.all`로 병렬화한다.
 2. **쓰기**: `server/mutations/*`의 Server Action → DB 에러를 한국어 메시지로 변환 → `revalidatePath`. 반환은 `ActionResult`([src/server/types.ts](src/server/types.ts)).
-3. **클라이언트**: 매니저(`features/<domain>/`)에서는 [useServerAction](src/hooks/use-server-action.ts)의 `run()`으로 액션을 호출한다(transition + 토스트 + 낙관적 갱신). `revalidatePath`가 화면을 갱신하므로 `router.refresh()`는 대개 불필요하다.
+3. **클라이언트**: 매니저(`features/<domain>/`)에서는 [useServerAction](src/hooks/use-server-action.ts)의 `run()`으로 액션을 호출한다. 훅 없이 직접 호출할 때는 `safeAction`으로 감싼다(통신 실패 시 화면 전체가 오류로 바뀌는 것 방지). 훅은 transition·토스트·낙관적 갱신을 처리한다. `revalidatePath`가 화면을 갱신하므로 `router.refresh()`는 대개 불필요하다.
 4. **낙관적 UI**: `useOptimistic` + 별도 파일의 순수 리듀서(`*-reducer.ts`, 단위 테스트 있음). 예: [court-board.tsx](src/features/games/court-board.tsx) + [court-board-reducer.ts](src/features/games/court-board-reducer.ts).
 5. **실시간**: 출석·코트 화면은 [useRealtimeRefresh](src/hooks/use-realtime-refresh.ts)로 변경을 구독해 `router.refresh()`한다. 새 테이블을 구독하려면 `supabase_realtime` 퍼블리케이션 추가 + `replica identity full` 마이그레이션이 필요하다(0017·0022 참고).
 

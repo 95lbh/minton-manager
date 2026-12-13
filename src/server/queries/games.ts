@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { assertNoError } from "@/server/queries/assert";
 import { pairKey, type PlayerState, type PairHistory } from "@/server/services/assignment";
 import type { Court, Game, MemberGender } from "@/types/db";
 
@@ -59,6 +60,8 @@ export interface CourtViewData {
   courts: Court[];
   ongoing: OngoingGameView[];
   pool: PoolPlayer[];
+  /** 지금 게임 중인 출석자(pool에는 없음). 멤버 수정 화면에서 쓴다. */
+  playing: PoolPlayer[];
   /** 다음 게임 순번 (최신성 계산 기준) */
   currentSeq: number;
   /** 오늘 세션의 파트너/상대 이력 (자동 배정 추천용) */
@@ -68,7 +71,8 @@ export interface CourtViewData {
 /**
  * 코트 화면 데이터 일괄 로드.
  * - 오늘 세션의 모든 게임(진행/종료)으로 출석자별 gamesPlayed/lastPlayedSeq 계산
- * - 진행 중 게임에 속한 사람은 pool 에서 제외
+ * - 진행 중 게임에 속한 사람은 pool 이 아니라 playing 에 담는다
+ * - 취소된 게임은 없던 일로 본다(게임 수·순번·이력에서 제외)
  */
 export async function getCourtViewData(
   clubId: string,
@@ -92,8 +96,9 @@ export async function getCourtViewData(
       .order("checked_in_at", { ascending: true }),
     supabase
       .from("games")
-      .select("id, court_id, session_id, status, started_at")
+      .select("id, court_id, session_id, status, started_at, ended_at")
       .eq("session_id", sessionId)
+      .neq("status", "canceled")
       .order("started_at", { ascending: true }),
     // 오늘 세션의 게임에 속한 참가자만 조회(전체 클럽 이력 과다 조회 방지).
     // games!inner + games.session_id 필터로 세션 범위로 제한 → 게임이 쌓여도 비용 일정.
@@ -103,9 +108,17 @@ export async function getCourtViewData(
       .eq("games.session_id", sessionId),
   ]);
 
+  assertNoError(
+    courtsRes.error ?? attRes.error ?? gamesRes.error ?? playersRes.error,
+    "코트 현황",
+  );
+
   const courts = (courtsRes.data ?? []) as Court[];
   const attRows = (attRes.data ?? []) as unknown as AttRow[];
-  const games = (gamesRes.data ?? []) as Game[];
+  const games = (gamesRes.data ?? []) as Pick<
+    Game,
+    "id" | "court_id" | "session_id" | "status" | "started_at" | "ended_at"
+  >[];
   const players = (playersRes.data ?? []) as unknown as {
     game_id: string;
     attendance_record_id: string;
@@ -201,26 +214,26 @@ export async function getCourtViewData(
     }
   }
 
-  // 대기자 풀: 진행 중 게임에 없는 출석자
-  const pool: PoolPlayer[] = attRows
-    .filter((r) => !activeRecordIds.has(r.id))
-    .map((r) => {
-      const info = displayInfo(r);
-      // 대기 시작 = max(체크인 시각, 마지막 게임 종료 시각)
-      const checkedIn = new Date(r.checked_in_at).getTime();
-      const ended = lastEndedAt.get(r.id) ?? 0;
-      return {
-        id: r.id,
-        name: info.name,
-        gender: info.gender,
-        skill: info.level,
-        gamesPlayed: gamesPlayed.get(r.id) ?? 0,
-        lastPlayedSeq: lastSeq.get(r.id) ?? null,
-        waitingSince: Math.max(checkedIn, ended),
-        isGuest: r.is_guest,
-        status: r.status,
-      };
-    });
+  const attendees: PoolPlayer[] = attRows.map((r) => {
+    const info = displayInfo(r);
+    // 대기 시작 = max(체크인 시각, 마지막 게임 종료 시각)
+    const checkedIn = new Date(r.checked_in_at).getTime();
+    const ended = lastEndedAt.get(r.id) ?? 0;
+    return {
+      id: r.id,
+      name: info.name,
+      gender: info.gender,
+      skill: info.level,
+      gamesPlayed: gamesPlayed.get(r.id) ?? 0,
+      lastPlayedSeq: lastSeq.get(r.id) ?? null,
+      waitingSince: Math.max(checkedIn, ended),
+      isGuest: r.is_guest,
+      status: r.status,
+    };
+  });
 
-  return { courts, ongoing, pool, currentSeq, history };
+  const pool = attendees.filter((p) => !activeRecordIds.has(p.id));
+  const playing = attendees.filter((p) => activeRecordIds.has(p.id));
+
+  return { courts, ongoing, pool, playing, currentSeq, history };
 }

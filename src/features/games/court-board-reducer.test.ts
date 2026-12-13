@@ -20,6 +20,7 @@ function base(): CourtViewData {
     courts: [],
     ongoing: [],
     pool: [pool("a"), pool("b"), pool("c"), pool("d")],
+    playing: [],
     currentSeq: 1,
     history: { partner: {}, opponent: {} } as unknown as CourtViewData["history"],
   };
@@ -44,6 +45,7 @@ describe("optimisticReducer", () => {
     expect(next.ongoing).toHaveLength(1);
     expect(next.ongoing[0].game.court_id).toBe("court1");
     expect(next.pool.map((p) => p.id)).toEqual(["c", "d"]); // a,b 제거
+    expect(next.playing.map((p) => p.id)).toEqual(["a", "b"]);
   });
 
   it("end: 해당 게임 카드 제거", () => {
