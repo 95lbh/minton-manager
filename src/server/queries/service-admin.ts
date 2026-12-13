@@ -33,6 +33,16 @@ export interface ServiceClub {
   last_active_at: string | null;
 }
 
+export interface ServicePromo {
+  id: string;
+  title: string;
+  is_active: boolean;
+  views_30d: number;
+  clicks_30d: number;
+  views_total: number;
+  clicks_total: number;
+}
+
 /** 서비스 관리자(service_admins 등록 계정)인지. 클럽 관리자와는 별개다. */
 export async function isServiceAdmin(): Promise<boolean> {
   const supabase = await createClient();
@@ -53,4 +63,11 @@ export async function getServiceClubs(): Promise<ServiceClub[]> {
   const { data, error } = await supabase.rpc("service_clubs");
   assertNoError(error, "클럽 현황");
   return (data ?? []) as ServiceClub[];
+}
+
+export async function getServicePromos(): Promise<ServicePromo[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("service_promos");
+  assertNoError(error, "배너 성과");
+  return (data ?? []) as ServicePromo[];
 }

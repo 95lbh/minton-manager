@@ -210,6 +210,11 @@ warn(
   ? pass("0027 is_service_admin RPC")
   : fail("0027 is_service_admin RPC 없음 — 0027_service_admin.sql");
 
+// 0028: 대시보드 배너
+(await rpcExists("track_promo", { _promo_id: NIL, _kind: "view" }))
+  ? pass("0028 track_promo RPC")
+  : fail("0028 track_promo RPC 없음 — 0028_promos.sql");
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

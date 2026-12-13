@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+import { UUID_PATTERN } from "@/lib/constants";
 
 /**
  * 접속 신호 수신(PresenceHeartbeat). 소속 클럽 검증은 RPC가 한다.
@@ -9,7 +8,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { clubId?: unknown } | null;
   const clubId = body?.clubId;
-  if (typeof clubId !== "string" || !UUID.test(clubId)) {
+  if (typeof clubId !== "string" || !UUID_PATTERN.test(clubId)) {
     return new Response(null, { status: 400 });
   }
 

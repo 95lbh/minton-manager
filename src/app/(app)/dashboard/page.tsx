@@ -12,8 +12,10 @@ import { ROUTES } from "@/lib/constants";
 import { getActiveClub } from "@/server/queries/clubs";
 import { getOnboardingProgress } from "@/server/queries/onboarding";
 import { getAdFree } from "@/server/queries/prefs";
+import { getActivePromo } from "@/server/queries/promos";
 import { StartChecklist } from "@/features/dashboard/start-checklist";
 import { AdUnit } from "@/components/ads/ad-unit";
+import { PromoBanner } from "@/components/ads/promo-banner";
 
 const CARDS: {
   href: string;
@@ -30,8 +32,11 @@ const CARDS: {
 
 export default async function DashboardPage() {
   const club = await getActiveClub();
-  const progress = club ? await getOnboardingProgress(club.id) : null;
-  const adFree = await getAdFree();
+  const [progress, adFree, promo] = await Promise.all([
+    club ? getOnboardingProgress(club.id) : null,
+    getAdFree(),
+    getActivePromo(),
+  ]);
 
   return (
     <div>
@@ -65,12 +70,15 @@ export default async function DashboardPage() {
         ))}
       </div>
 
-      {/* 광고 (env 설정 시에만 표시, 광고 제거 계정은 숨김) */}
-      {!adFree && (
-        <div className="mt-6">
-          <AdUnit slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_DASHBOARD} />
-        </div>
-      )}
+      {/* 광고: 켜진 배너가 있으면 배너, 없으면 애드센스(env 설정 시). 광고 제거 계정은 숨김 */}
+      {!adFree &&
+        (promo ? (
+          <PromoBanner promo={promo} />
+        ) : (
+          <div className="mt-6">
+            <AdUnit slot={process.env.NEXT_PUBLIC_ADSENSE_SLOT_DASHBOARD} />
+          </div>
+        ))}
     </div>
   );
 }

@@ -8,8 +8,10 @@ import { getCurrentUser } from "@/server/queries/auth";
 import {
   getServiceClubs,
   getServiceOverview,
+  getServicePromos,
   isServiceAdmin,
 } from "@/server/queries/service-admin";
+import { Badge } from "@/components/ui/badge";
 import { AutoRefresh } from "@/features/admin/auto-refresh";
 import { ClubTable } from "@/features/admin/club-table";
 import {
@@ -41,13 +43,31 @@ function WithPrev({ value, prev }: { value: number; prev: number }) {
   );
 }
 
+/** 클릭 수와 클릭률. 노출이 없으면 비율은 생략. */
+function Clicks({ clicks, views }: { clicks: number; views: number }) {
+  return (
+    <>
+      {clicks.toLocaleString("ko-KR")}
+      {views > 0 && (
+        <span className="ml-1 text-xs text-muted-foreground">
+          ({((clicks / views) * 100).toFixed(1)}%)
+        </span>
+      )}
+    </>
+  );
+}
+
 /** 서비스 전체 현황(조회 전용). 관리자가 아니면 존재하지 않는 페이지처럼 404를 낸다. */
 export default async function AdminPage() {
   if (!hasSupabaseEnv) notFound();
   if (!(await getCurrentUser())) redirect(ROUTES.home);
   if (!(await isServiceAdmin())) notFound();
 
-  const [overview, clubs] = await Promise.all([getServiceOverview(), getServiceClubs()]);
+  const [overview, clubs, promos] = await Promise.all([
+    getServiceOverview(),
+    getServiceClubs(),
+    getServicePromos(),
+  ]);
 
   const cards = [
     { label: "이용 중인 클럽", value: overview.online_clubs, accent: true },
@@ -133,6 +153,51 @@ export default async function AdminPage() {
         활동 클럽은 출석이나 게임 기록이 있는 클럽, 직전은 바로 앞 같은 길이의 기간입니다.
         신규 클럽에는 체험과 삭제된 클럽도 포함됩니다.
       </p>
+
+      {promos.length > 0 && (
+        <>
+          <h2 className="mt-8 mb-2 text-sm font-bold tracking-tight">배너 성과</h2>
+          <div className="overflow-x-auto rounded-xl border shadow-sm">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>배너</TableHead>
+                  <TableHead className="text-right">30일 노출</TableHead>
+                  <TableHead className="text-right">30일 클릭</TableHead>
+                  <TableHead className="text-right">누적 노출</TableHead>
+                  <TableHead className="text-right">누적 클릭</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {promos.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">
+                      {p.title}
+                      {p.is_active && (
+                        <Badge variant="secondary" className="ml-2">
+                          게시 중
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {p.views_30d.toLocaleString("ko-KR")}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <Clicks clicks={p.clicks_30d} views={p.views_30d} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {p.views_total.toLocaleString("ko-KR")}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <Clicks clicks={p.clicks_total} views={p.views_total} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
+      )}
 
       <h2 className="mt-8 mb-2 text-sm font-bold tracking-tight">클럽 목록</h2>
       <ClubTable clubs={clubs} />

@@ -44,6 +44,7 @@
 - [ ] 클럽 A 사용자가 클럽 B 데이터 조회/수정 불가 (RLS)
 - [ ] `/admin`: 등록된 서비스 관리자만 표시 · 일반 운영자/체험 사용자는 404 · 비로그인은 첫 화면으로 · `service_overview`/`service_clubs` 직접 호출도 거부
 - [ ] `/admin` 이용 중: 앱 화면을 켜면 2분 안에 +1, 닫으면 5분 뒤 -1
+- [ ] 대시보드 배너: 켜진 배너 없음 → 미표시 · 있으면 하단에 "광고" 표시와 고지 문구 · 새 창으로 열림 · 광고 제거 계정은 숨김 · `/admin`에 노출/클릭 반영
 - [ ] 모든 운영/대회 테이블 RLS 활성 + `with check` 존재
 - [ ] SECURITY DEFINER RPC가 내부 권한(is_club_member/owner) 검증 + `search_path=public`
 - [ ] service_role 키 클라이언트 미노출(코드 import 0건)

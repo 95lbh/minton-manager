@@ -15,6 +15,9 @@ export const ROUTES = {
   terms: "/terms",
 } as const;
 
+/** 외부 입력을 DB에 넘기기 전 형식 검사용. */
+export const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 /** 성별 표시 라벨. */
 export const GENDER_LABEL: Record<string, string> = {
   male: "남",
