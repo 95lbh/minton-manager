@@ -65,6 +65,14 @@ export async function getServiceClubs(): Promise<ServiceClub[]> {
   return (data ?? []) as ServiceClub[];
 }
 
+/** 유령 클럽(오래 비어 있고 접속도 없는 클럽) id. 기준은 0031 service_ghost_clubs. */
+export async function getGhostClubIds(): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("service_ghost_clubs");
+  assertNoError(error, "유령 클럽 조회");
+  return (data ?? []) as string[];
+}
+
 export async function getServicePromos(): Promise<ServicePromo[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("service_promos");

@@ -32,3 +32,32 @@ export async function serviceRestoreClub(clubId: string): Promise<ActionResult> 
   revalidatePath("/admin");
   return { ok: true };
 }
+
+/** 유령 클럽 일괄 삭제. 지금도 유령인 클럽만 지우고, 실제로 지운 id를 돌려준다. */
+export async function serviceDeleteGhostClubs(
+  clubIds: string[],
+): Promise<ActionResult<string[]>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("service_delete_ghost_clubs", {
+    _club_ids: clubIds,
+  });
+  if (error) {
+    return {
+      ok: false,
+      error: { message: "유령 클럽 삭제에 실패했습니다.", detail: error.message },
+    };
+  }
+  revalidatePath("/admin");
+  return { ok: true, data: (data ?? []) as string[] };
+}
+
+/** 일괄 삭제한 클럽 되돌리기. */
+export async function serviceRestoreClubs(clubIds: string[]): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("service_restore_clubs", { _club_ids: clubIds });
+  if (error) {
+    return { ok: false, error: { message: "되돌리지 못했습니다.", detail: error.message } };
+  }
+  revalidatePath("/admin");
+  return { ok: true };
+}

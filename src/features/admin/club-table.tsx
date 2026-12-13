@@ -14,25 +14,37 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DeleteClubDialog } from "@/features/admin/delete-club-dialog";
+import { GhostClubsDialog } from "@/features/admin/ghost-clubs-dialog";
 import { formatKstDateTime } from "@/lib/date";
 import type { ServiceClub } from "@/server/queries/service-admin";
 
-export function ClubTable({ clubs }: { clubs: ServiceClub[] }) {
+export function ClubTable({ clubs, ghostIds }: { clubs: ServiceClub[]; ghostIds: string[] }) {
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<ServiceClub | null>(null);
+  // 열 때의 목록을 고정한다(1분마다 갱신돼도 확인 중인 목록이 바뀌지 않게).
+  const [ghostTargets, setGhostTargets] = useState<ServiceClub[] | null>(null);
+  const ghosts = clubs.filter((c) => ghostIds.includes(c.id));
   const q = query.trim().toLowerCase();
   const rows = q ? clubs.filter((c) => c.name.toLowerCase().includes(q)) : clubs;
 
   return (
     <>
-      <Input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="클럽 이름 검색"
-        aria-label="클럽 이름 검색"
-        className="mb-3 h-10 sm:max-w-xs"
-      />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="클럽 이름 검색"
+          aria-label="클럽 이름 검색"
+          className="h-10 sm:max-w-xs"
+        />
+        {ghosts.length > 0 && (
+          <Button variant="outline" onClick={() => setGhostTargets(ghosts)}>
+            <Trash2 />
+            유령 클럽 정리 ({ghosts.length})
+          </Button>
+        )}
+      </div>
       <div className="overflow-x-auto rounded-xl border shadow-sm">
         <Table>
           <TableHeader>
@@ -101,6 +113,9 @@ export function ClubTable({ clubs }: { clubs: ServiceClub[] }) {
           </TableBody>
         </Table>
       </div>
+      {ghostTargets && (
+        <GhostClubsDialog clubs={ghostTargets} onClose={() => setGhostTargets(null)} />
+      )}
       {target && (
         <DeleteClubDialog key={target.id} club={target} onClose={() => setTarget(null)} />
       )}

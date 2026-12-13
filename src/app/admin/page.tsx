@@ -6,6 +6,7 @@ import { ROUTES } from "@/lib/constants";
 import { formatKstDateTime } from "@/lib/date";
 import { getCurrentUser } from "@/server/queries/auth";
 import {
+  getGhostClubIds,
   getServiceClubs,
   getServiceOverview,
   getServicePromos,
@@ -63,10 +64,11 @@ export default async function AdminPage() {
   if (!(await getCurrentUser())) redirect(ROUTES.home);
   if (!(await isServiceAdmin())) notFound();
 
-  const [overview, clubs, promos] = await Promise.all([
+  const [overview, clubs, promos, ghostIds] = await Promise.all([
     getServiceOverview(),
     getServiceClubs(),
     getServicePromos(),
+    getGhostClubIds(),
   ]);
 
   const cards = [
@@ -200,7 +202,7 @@ export default async function AdminPage() {
       )}
 
       <h2 className="mt-8 mb-2 text-sm font-bold tracking-tight">클럽 목록</h2>
-      <ClubTable clubs={clubs} />
+      <ClubTable clubs={clubs} ghostIds={ghostIds} />
     </main>
   );
 }
