@@ -215,6 +215,12 @@ warn(
   ? pass("0028 track_promo RPC")
   : fail("0028 track_promo RPC 없음 — 0028_promos.sql");
 
+// 0029: 배너 이미지 (anon은 promos를 읽을 수 없어 컬럼 확인 불가)
+warn(
+  "0029 배너 이미지 컬럼은 SQL Editor에서 확인: " +
+    "select image_url from public.promos limit 1;  (오류가 없으면 적용됨)",
+);
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

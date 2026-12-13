@@ -243,6 +243,7 @@ RLS는 운영 데이터와 동일 패턴(`is_club_member`).
 - `0026_perf_indexes_and_rls.sql` — 장기 이용 성능. 조회 인덱스 4개 + RLS 검사를 쿼리당 1회로(`my_club_ids()`). 접근 허용 범위와 데이터는 변경 없음.
 - `0027_service_admin.sql` — 서비스 관리자 페이지(`/admin`). `service_admins`(관리자 계정, SQL Editor로만 등록)와 `user_presence`(사용자·클럽별 마지막 접속 시각 1행)를 추가. 두 테이블은 정책 없는 RLS ON이라 직접 접근 불가이고, `touch_presence`·`is_service_admin`·`service_overview`·`service_clubs` RPC로만 쓴다.
 - `0028_promos.sql` — 대시보드 배너. `promos`(내용, 켜진 배너는 1개, SQL Editor로만 등록)와 `promo_daily`(운영일별 노출/클릭 합계, 사용자 미기록). 로그인 사용자는 켜진 배너 읽기만 가능하고, 집계는 `track_promo`, 성과 조회는 `service_promos`(서비스 관리자)로만 한다. 등록 예시는 파일 머리말 참고.
+- `0029_promo_image.sql` — 배너 이미지(`promos.image_url/image_width/image_height`, 셋 다 있거나 셋 다 없음, https만). 제휴사 이미지는 변형 없이 제공된 크기로 보여준다. 앱 배포보다 먼저 실행한다.
 
 ## 9. 마이그레이션 순서
 1. enum + `set_updated_at`
