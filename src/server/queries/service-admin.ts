@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { assertNoError } from "@/server/queries/assert";
+import type { ClubViewAttendee, ClubViewGame } from "@/server/services/club-view";
 
 export interface ServicePeriod {
   days: number;
@@ -43,6 +44,17 @@ export interface ServicePromo {
   clicks_total: number;
 }
 
+/** 클럽 한 곳의 게임판·출석부(읽기 전용, 0032). */
+export interface ServiceClubView {
+  club: { name: string; is_temporary: boolean; member_count: number; online_users: number };
+  /** 출석 기록이 있는 최근 운영일(최대 14일, 최신순) */
+  days: { id: string; date: string }[];
+  session_id: string | null;
+  courts: { id: string; name: string }[];
+  attendees: ClubViewAttendee[];
+  games: ClubViewGame[];
+}
+
 /** 서비스 관리자(service_admins 등록 계정)인지. 클럽 관리자와는 별개다. */
 export async function isServiceAdmin(): Promise<boolean> {
   const supabase = await createClient();
@@ -63,6 +75,20 @@ export async function getServiceClubs(): Promise<ServiceClub[]> {
   const { data, error } = await supabase.rpc("service_clubs");
   assertNoError(error, "클럽 현황");
   return (data ?? []) as ServiceClub[];
+}
+
+/** 없거나 삭제된 클럽이면 null. sessionId가 없으면 가장 최근 운영일. */
+export async function getServiceClubView(
+  clubId: string,
+  sessionId: string | null,
+): Promise<ServiceClubView | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("service_club_view", {
+    _club_id: clubId,
+    _session_id: sessionId,
+  });
+  assertNoError(error, "클럽 보기");
+  return data as ServiceClubView | null;
 }
 
 /** 유령 클럽(오래 비어 있고 접속도 없는 클럽) id. 기준은 0031 service_ghost_clubs. */

@@ -231,6 +231,11 @@ warn(
   ? pass("0031 service_ghost_clubs RPC")
   : fail("0031 service_ghost_clubs RPC 없음 — 0031_service_ghost_clubs.sql");
 
+// 0032: 서비스 관리자의 클럽 보기
+(await rpcExists("service_club_view", { _club_id: NIL, _session_id: null }))
+  ? pass("0032 service_club_view RPC")
+  : fail("0032 service_club_view RPC 없음 — 0032_service_club_view.sql");
+
 // ── 결과 ────────────────────────────────────────────────────────
 if (failed === 0) {
   console.log("\n✅ 모든 마이그레이션 적용 확인됨");

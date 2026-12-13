@@ -16,7 +16,7 @@ export function operatingDate(now: Date = new Date()): string {
 }
 
 /** "YYYY-MM-DD"를 한국어로 표기한다. 실행 환경(서버 UTC·기기)의 시간대에 영향받지 않는다. */
-function formatYmd(ymd: string, options: Intl.DateTimeFormatOptions): string {
+export function formatYmd(ymd: string, options: Intl.DateTimeFormatOptions): string {
   return new Date(`${ymd}T00:00:00Z`).toLocaleDateString("ko-KR", {
     ...options,
     timeZone: "UTC",

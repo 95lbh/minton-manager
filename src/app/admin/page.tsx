@@ -202,6 +202,9 @@ export default async function AdminPage() {
       )}
 
       <h2 className="mt-8 mb-2 text-sm font-bold tracking-tight">클럽 목록</h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        클럽 이름을 누르면 게임판과 출석부를 볼 수 있습니다(보기 전용).
+      </p>
       <ClubTable clubs={clubs} ghostIds={ghostIds} />
     </main>
   );

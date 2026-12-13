@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,7 +73,13 @@ export function ClubTable({ clubs, ghostIds }: { clubs: ServiceClub[]; ghostIds:
             {rows.map((c) => (
               <TableRow key={c.id}>
                 <TableCell className="font-medium">
-                  {c.name}
+                  <Link
+                    href={`/admin/clubs/${c.id}`}
+                    prefetch={false}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {c.name}
+                  </Link>
                   {c.is_temporary && (
                     <Badge variant="secondary" className="ml-2">
                       체험
