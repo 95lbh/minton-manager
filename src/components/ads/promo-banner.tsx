@@ -45,6 +45,12 @@ export function PromoBanner({ promo }: { promo: Promo }) {
           광고
         </span>
         <span className="min-w-0 flex-1">
+          {/* 제휴 고지는 첫 부분에, 본문과 다른 색으로(공정위 심사지침·제휴사 요구) */}
+          {promo.disclosure && (
+            <span className="mb-1 block text-sm font-medium text-primary">
+              {promo.disclosure}
+            </span>
+          )}
           <span className="block text-sm font-medium">{promo.title}</span>
           {promo.body && (
             <span className="block text-sm text-muted-foreground">{promo.body}</span>
@@ -53,9 +59,6 @@ export function PromoBanner({ promo }: { promo: Promo }) {
         <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="sr-only">(새 창)</span>
       </a>
-      {promo.disclosure && (
-        <p className="mt-1.5 px-1 text-xs text-muted-foreground">{promo.disclosure}</p>
-      )}
     </aside>
   );
 }
